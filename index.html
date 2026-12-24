@@ -162,7 +162,18 @@
   .opt .key{display:block;font-family:"Noto Sans TC",sans-serif;font-size:.82rem;font-weight:900;letter-spacing:.3em;color:var(--gold);margin-bottom:6px}
   .opt .count{display:block;font-family:"Noto Sans TC",sans-serif;font-size:.9rem;color:var(--muted);margin-top:8px;font-weight:700}
   .opt.clickable:hover{border-color:var(--jade);transform:translateY(-2px)}
-  .opt.correct{border-color:var(--jade);background:var(--jade-soft);color:var(--jade-ink)}
+  .opt.correct{border:3px solid var(--jade);background:var(--jade-soft);color:var(--jade-ink);
+    transform:scale(1.04);box-shadow:0 0 0 4px var(--gold-soft),0 16px 34px rgba(20,97,76,.35);opacity:1}
+  .opt.correct .key{color:var(--jade-ink)}
+  .opt.correct .key::after{content:" ✓ 正確"}
+  .correct-banner{margin:20px auto 4px;max-width:820px;border-radius:20px;padding:26px 20px;
+    background:linear-gradient(135deg,var(--jade),#1d8a68 55%,var(--gold));color:#fff;
+    font-family:"Noto Serif TC",serif;font-weight:900;font-size:clamp(2rem,6vw,3.4rem);line-height:1.3;
+    box-shadow:0 20px 44px rgba(20,97,76,.4);animation:correctPop .55s ease-out}
+  .correct-banner .correct-points{display:block;font-family:"Noto Sans TC",sans-serif;
+    font-size:clamp(1.15rem,3vw,1.6rem);font-weight:900;margin-top:8px;color:#fff3d6}
+  @keyframes correctPop{0%{transform:scale(.82);opacity:0}60%{transform:scale(1.05)}100%{transform:scale(1);opacity:1}}
+  @media (prefers-reduced-motion: reduce){.correct-banner{animation:none}.opt.correct{transform:none}}
   .opt.wrong-pick{border-color:var(--red);background:var(--red-soft);color:var(--red)}
   .opt.picked{border-color:var(--gold);background:var(--gold-soft)}
   .stage .btn-row{justify-content:center}
@@ -734,7 +745,7 @@ var T = {
   code:null, peer:null, mqtt:null, peerReady:false, mqttReady:false,
   students:{}, /* id -> {id,name,score,online,conn,answers:{}} */
   phase:"noroom", queue:[], qIndex:-1, durationMs:20000,
-  qStartedAt:0, timerId:null, seq:0, classScore:0, classPick:null, scored:false,
+  qStartedAt:0, timerId:null, seq:0, classScore:0, classPick:null, lastClassPoints:0, scored:false,
   winnerId:null, winnerName:"", buzzElapsed:0, buzzOrder:[], liveMove:null,
   answerStartedAt:0, answerDurationMs:20000, buzzOpen:false
 };
@@ -795,6 +806,7 @@ function buzzOrderText(){
 }
 function renderStage(){
   var body = $("stage-body");
+  body.className = "";
   var q = currentQ();
   if(T.phase === "noroom"){
     body.innerHTML = '<div class="waiting"><div class="big serif">先建立房間，<br>再開始搶答</div>'+
@@ -860,6 +872,16 @@ function renderStage(){
     banner = '<div class="winner-banner" style="background:var(--gold-soft);color:var(--gold)">搶答開放中：最快按搶答鈴的人才能作答</div>';
   }
   var winnerAns = (T.winnerId && T.students[T.winnerId]) ? T.students[T.winnerId].answers[q.qid] : null;
+  var isCorrect = reveal && (projectionMode()
+    ? T.classPick === q.correctIndex
+    : !!(winnerAns && winnerAns.choice === q.correctIndex));
+  var correctBanner = "";
+  if(isCorrect){
+    correctBanner = '<div class="correct-banner">🎉 '+
+      (projectionMode() ? "答對了！" : "「"+esc(T.winnerName)+"」答對了！")+
+      '<span class="correct-points">+'+(projectionMode() ? T.lastClassPoints : (winnerAns.points||0))+' 分'+
+      (projectionMode() ? "" : "　搶答 "+(T.buzzElapsed/1000).toFixed(2)+" 秒")+'</span></div>';
+  }
   var revealLine = "";
   if(reveal && !projectionMode()){
     if(!T.winnerId) revealLine = '<p class="fastest">時間到，沒人搶答。</p>';
@@ -875,7 +897,7 @@ function renderStage(){
     '<span id="timer-num"></span></div>'+
     '<div class="timer-track"><div class="timer-fill" id="timer-fill"></div></div>'+
     '<div class="q-kind">'+esc(q.kindLabel)+'</div>'+
-    '<div class="q-prompt">'+promptHtml(q)+'</div>'+ source + banner +
+    '<div class="q-prompt">'+promptHtml(q)+'</div>'+ source + banner + correctBanner +
     '<div class="options-wrap"><div class="options">'+opts+'</div><div class="live-pointer" id="live-pointer"></div></div>'+
     (reveal
       ? '<p class="answered-note">正確答案：<b class="serif">'+esc(q.answerText)+'</b>'+(q.kind==="fill" ? '　完整詩句：<span class="serif">'+esc(q.fullLine)+'</span>' : "")+'</p>'+
@@ -941,7 +963,7 @@ function stopTimer(){ if(T.timerId){ clearInterval(T.timerId); T.timerId = null;
 
 function resetScores(){
   studentList().forEach(function(s){ s.score = 0; s.answers = {}; });
-  T.classScore = 0; T.classPick = null;
+  T.classScore = 0; T.classPick = null; T.lastClassPoints = 0;
   T.winnerId = null; T.winnerName = ""; T.buzzOrder = []; T.liveMove = null;
 }
 
@@ -994,6 +1016,11 @@ function revealAnswer(){
   }
   applyScores();
   T.phase = "reveal"; stopTimer();
+  var wAns = (q && T.winnerId && T.students[T.winnerId]) ? T.students[T.winnerId].answers[q.qid] : null;
+  var correct = q && (projectionMode()
+    ? T.classPick === q.correctIndex
+    : !!(wAns && wAns.choice === q.correctIndex));
+  if(correct){ soundGood(); confetti(); }
   renderStage(); renderRoster(); renderTeacherBoard(); broadcast();
 }
 function reopenBuzz(){
@@ -1014,9 +1041,9 @@ function classAnswer(choice){
   T.classPick = choice;
   if(choice === q.correctIndex){
     var remainRatio = Math.max(0, 1 - (Date.now()-T.qStartedAt)/T.durationMs);
-    T.classScore += 100 + Math.round(100*remainRatio);
-    soundGood(); confetti();
-  }else soundBad();
+    T.lastClassPoints = 100 + Math.round(100*remainRatio);
+    T.classScore += T.lastClassPoints;
+  }else{ T.lastClassPoints = 0; soundBad(); }
   revealAnswer();
 }
 
@@ -1235,7 +1262,7 @@ function closeTeacher(){
   if(T.mqtt) T.mqtt.close();
   T = {code:null, peer:null, mqtt:null, peerReady:false, mqttReady:false, students:{},
        phase:"noroom", queue:[], qIndex:-1, durationMs:20000, qStartedAt:0, timerId:null,
-       seq:0, classScore:0, classPick:null, scored:false, winnerId:null, winnerName:"",
+       seq:0, classScore:0, classPick:null, lastClassPoints:0, scored:false, winnerId:null, winnerName:"",
        buzzElapsed:0, buzzOrder:[], liveMove:null, answerStartedAt:0, answerDurationMs:20000, buzzOpen:false};
   $("room-before").classList.remove("hidden");
   $("room-after").classList.add("hidden");
