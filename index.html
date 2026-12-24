@@ -124,6 +124,16 @@
   details{margin-top:16px;border-top:1px dashed var(--line);padding-top:12px}
   summary{font-weight:900;cursor:pointer;padding:8px 0;min-height:40px}
   .settings{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .teacher-tabs{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:18px}
+  .tab-btn{border:1.5px solid var(--line);background:var(--card);border-radius:999px;padding:11px 24px;font-weight:900;font-size:1.02rem}
+  .tab-btn.active{background:var(--jade);color:#fff;border-color:var(--jade)}
+  .setup-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:start}
+  @media (max-width:920px){.setup-grid{grid-template-columns:1fr}}
+  input[type=range]{padding:0;border:none;background:none;min-height:44px;accent-color:var(--jade);cursor:pointer}
+  .count-display{font-family:"Noto Serif TC",serif;font-weight:900;font-size:1.35rem;color:var(--jade-ink)}
+  .buzzer.open{animation:buzzpulse .7s ease-in-out infinite alternate}
+  @keyframes buzzpulse{from{transform:scale(1)}to{transform:scale(1.05)}}
+  @media (prefers-reduced-motion: reduce){.buzzer.open{animation:none}}
   .settings label{margin-top:10px}
   .room-code{
     font-family:"Noto Serif TC",serif;font-weight:900;letter-spacing:.22em;text-indent:.22em;
@@ -247,7 +257,7 @@
       <div class="vertical serif">新妝宜面下朱樓・深鎖春光一院愁</div>
       <span class="seal">搶答</span>
       <h1>唐詩<span class="accent">搶答</span>遊戲</h1>
-      <p class="lede">老師在電腦上上傳唐詩、開房出題，學生用手機或平板輸入房號加入。題目一出全班搶按搶答鈴，只有最快的人能作答；他移動紅框填答時，老師的電腦上看得到紅框即時移動。</p>
+      <p class="lede">老師在電腦上上傳唐詩、開房出題，學生用手機或平板輸入房號加入。題目先送到學生手機看題，等老師說「可以搶答」並開放搶答鈴後，全班才搶按，只有最快的人能作答；他移動紅框填答時，老師的電腦上看得到紅框即時移動。</p>
     </div>
 
     <div class="role-grid">
@@ -260,7 +270,7 @@
       <button class="role-card student" id="btn-role-student" type="button">
         <span class="who">學生 ・ 手機／平板</span>
         <span class="big serif">加入搶答</span>
-        <p>輸入老師投影的房號和你的暱稱或座號，就能進房間。題目一出快按搶答鈴，搶到的人移動紅框選答案。</p>
+        <p>輸入老師投影的房號和你的暱稱或座號，就能進房間。先看題目，等老師說可以搶答、搶答鈴變紅色再快按，搶到的人移動紅框選答案。</p>
         <span class="go">我是學生，輸入房號 →</span>
       </button>
     </div>
@@ -268,7 +278,7 @@
     <div class="steps">
       <div class="step"><b><span class="n">一</span>老師開房</b><p>選好唐詩、按下建立房間，投影幕上會出現六碼房號。</p></div>
       <div class="step"><b><span class="n">二</span>學生加入</b><p>學生打開同一個連結，輸入房號與暱稱，名字就會出現在老師的畫面上。</p></div>
-      <div class="step"><b><span class="n">三</span>最快才能答</b><p>最快按搶答鈴的人才能作答，其他人鎖定；他移動紅框時老師看得到，答對得分，最後公布排行榜。</p></div>
+      <div class="step"><b><span class="n">三</span>老師開放才搶</b><p>題目先出、搶答鈴先鎖住；老師說「可以搶答」並按下開放後才開始計時，最快按鈴的人才能作答，其他人鎖定。</p></div>
     </div>
 
     <p class="home-note">已內建〈春詞〉〈後宮詞〉〈月夜〉〈春怨〉四首，可直接開玩；也可以換成你這一課的唐詩。學生請用暱稱或座號加入即可，不必填真實姓名。</p>
@@ -282,11 +292,17 @@
       <span class="pill warn" id="teacher-status">尚未開房</span>
     </div>
 
-    <div class="teacher-grid">
-      <aside>
+    <div class="teacher-tabs">
+      <button class="tab-btn active" id="tab-stage" type="button">出題台</button>
+      <button class="tab-btn" id="tab-setup" type="button">本課唐詩・遊戲設定</button>
+    </div>
+
+    <div id="teacher-page-setup" class="hidden">
+    <div class="setup-grid">
+      <div>
         <div class="card">
           <h3>本課唐詩</h3>
-          <p class="hint">題目會從這些詩自動產生。換進度時，把舊詩刪掉、貼上新詩即可；題庫會自動存在這台電腦的瀏覽器裡，下次上課打開還在；換電腦時再重新上傳即可。</p>
+          <p class="hint">題目會從這些詩自動產生。貼上或上傳多首詩會一直累加進題庫，重複的詩會自動略過、不會重複加入；題庫存在這台電腦的瀏覽器 localStorage 裡，下次上課打開還在，換電腦時再重新上傳即可。這一頁有完整詩文，投影出題時請切回「出題台」，那邊不顯示答案。</p>
           <div id="poem-list"></div>
 
           <details id="add-poem-box">
@@ -314,18 +330,15 @@
           <div class="msg" id="poem-msg"></div>
         </div>
 
-        <div class="card" style="margin-top:18px">
+      </div>
+      <div>
+        <div class="card">
           <h3>遊戲設定</h3>
           <div class="settings">
             <div>
-              <label for="set-count">題數</label>
-              <select id="set-count">
-                <option value="5">5 題</option>
-                <option value="8" selected>8 題</option>
-                <option value="10">10 題</option>
-                <option value="15">15 題</option>
-                <option value="999">全部題目</option>
-              </select>
+              <label for="set-count">題數　<span class="count-display" id="set-count-label">10 題</span></label>
+              <input type="range" id="set-count" min="1" max="30" step="1" value="10">
+              <p class="hint">拉桿選 1–30 題，預設 10 題。每一輪、每開新房間都會重新隨機抽題，題序與選項順序也隨機；題庫可出題數不足時，以實際題數為準。</p>
             </div>
             <div>
               <label for="set-seconds">搶答秒數（按鈴時間）</label>
@@ -347,7 +360,7 @@
               </select>
             </div>
           </div>
-          <p class="hint" style="margin-top:10px">題目出來先搶按搶答鈴，只有最快的人能作答；搶到後在作答秒數內移動紅框填答，老師畫面即時同步。</p>
+          <p class="hint" style="margin-top:10px">每題先送出題目讓學生看題，搶答鈴鎖住不計時；老師說「可以搶答」後在出題台按「開放搶答」，才開始搶答計時，只有最快的人能作答。搶到後在作答秒數內移動紅框填答，老師畫面即時同步。</p>
           <label for="set-kind">題型</label>
           <select id="set-kind">
             <option value="mix" selected>綜合：填空＋下一句＋作者</option>
@@ -357,12 +370,15 @@
           <label for="set-projection">作答方式</label>
           <select id="set-projection">
             <option value="phones" selected>學生用手機／平板作答</option>
-            <option value="projection">投影搶答：全班喊答，老師點選項</option>
+            <option value="projection">投影搶答：老師開放後全班喊答，老師點選項</option>
           </select>
           <p class="hint" style="margin-top:10px">投影搶答適合學生沒有裝置時：題目投影出來，舉手搶答後由老師點下答案判分。</p>
         </div>
-      </aside>
+      </div>
+    </div>
+    </div>
 
+    <div id="teacher-page-stage">
       <main>
         <div class="card" id="room-card">
           <div id="room-before">
@@ -462,6 +478,32 @@ function savePoems(){
 }
 var poems = loadPoems();
 poems.forEach(function(p){ if(!p.id) p.id = uid(); });
+function poemKey(p){
+  var norm = function(x){ return String(x||"").replace(/[\s〈〉《》「」『』（）()，。、；：！？,.;:!?・·\-—]/g,""); };
+  return norm(p.title)+"|"+norm(p.author)+"|"+norm((p.lines||[]).join(""));
+}
+function addPoems(list){
+  var seen = {};
+  poems.forEach(function(p){ seen[poemKey(p)] = 1; });
+  var added = 0, skipped = 0;
+  (list||[]).forEach(function(p){
+    var k = poemKey(p);
+    if(seen[k]){ skipped++; return; }
+    seen[k] = 1; poems.push(p); added++;
+  });
+  renderPoems();
+  return {added:added, skipped:skipped};
+}
+/* 開頁時先把舊題庫裡已存在的重複詩清掉 */
+(function(){
+  var seen = {}, before = poems.length;
+  poems = poems.filter(function(p){
+    var k = poemKey(p);
+    if(seen[k]) return false;
+    seen[k] = 1; return true;
+  });
+  if(poems.length !== before) savePoems();
+})();
 
 function clausesOf(poem){
   var out = [];
@@ -543,10 +585,12 @@ function makeOptions(correct, pool, avoidText){
   }
   return shuffle(opts);
 }
+var lastQueueSig = "";
 function buildQuestions(){
   var kindMode = $("set-kind").value;
   var pool = [];
-  poems.forEach(function(poem){
+  /* 每一輪（每開新房間後開始、或再玩一輪）都重新洗牌：詩的順序、抽到的題、選項順序都隨機 */
+  shuffle(poems).forEach(function(poem){
     var clauses = clausesOf(poem);
     clauses.forEach(function(clause, ci){
       /* fill-in: blank a 2-char segment (start / middle / end) */
@@ -593,8 +637,16 @@ function buildQuestions(){
       }
     }
   }
-  var count = parseInt($("set-count").value,10);
-  return pool.slice(0, Math.min(count, pool.length));
+  var count = parseInt($("set-count").value,10) || 10;
+  var queue = pool.slice(0, Math.min(count, pool.length));
+  /* 避免和上一輪抽到完全相同的一組題又同順序 */
+  var sig = queue.map(function(q){ return q.prompt; }).join("|");
+  for(var tries=0; tries<8 && queue.length>1 && sig===lastQueueSig; tries++){
+    queue = shuffle(pool).slice(0, queue.length);
+    sig = queue.map(function(q){ return q.prompt; }).join("|");
+  }
+  lastQueueSig = sig;
+  return queue;
 }
 
 /* ---------------- sound ---------------- */
@@ -668,7 +720,7 @@ var T = {
   phase:"noroom", queue:[], qIndex:-1, durationMs:20000,
   qStartedAt:0, timerId:null, seq:0, classScore:0, classPick:null, scored:false,
   winnerId:null, winnerName:"", buzzElapsed:0, buzzOrder:[], liveMove:null,
-  answerStartedAt:0, answerDurationMs:20000
+  answerStartedAt:0, answerDurationMs:20000, buzzOpen:false
 };
 function projectionMode(){ return $("set-projection").value === "projection"; }
 function studentList(){ return Object.keys(T.students).map(function(k){return T.students[k];}); }
@@ -741,9 +793,9 @@ function renderStage(){
   if(T.phase === "lobby"){
     body.innerHTML = '<div class="waiting"><div class="big serif">學生到齊了嗎？</div>'+
       '<p class="hint">'+(projectionMode()
-        ? "投影搶答：題目出來後全班舉手搶答，老師點選項判分。"
-        : "目前 "+onlineCount()+" 位學生在線。按下開始，題目送到學生手機，全班搶按搶答鈴，只有最快的人能作答。")+'</p>'+
-      '<div class="btn-row"><button class="btn red" id="btn-start" type="button" style="font-size:1.2rem;padding:16px 38px">開始搶答</button></div></div>';
+        ? "投影搶答：題目先出來看題，你說可以搶答並按下「開放搶答」後，全班才舉手搶答，你再點選項判分。"
+        : "目前 "+onlineCount()+" 位學生在線。按下開始先送出題目讓學生看題，搶答鈴會先鎖住；你說「可以搶答」後再按「開放搶答」，才開始計時搶鈴。每輪題目都隨機抽。")+'</p>'+
+      '<div class="btn-row"><button class="btn red" id="btn-start" type="button" style="font-size:1.2rem;padding:16px 38px">開始出題</button></div></div>';
     $("btn-start").addEventListener("click", startGame);
     return;
   }
@@ -777,8 +829,8 @@ function renderStage(){
     if((answering || reveal) && T.liveMove && T.liveMove.choice === i) cls += " frame";
     if(reveal && i === q.correctIndex) cls += " correct";
     if(reveal && projectionMode() && T.classPick === i && i !== q.correctIndex) cls += " wrong-pick";
-    if(!reveal && projectionMode()) cls += " clickable";
-    return '<button type="button" class="'+cls+'" data-opt="'+i+'" '+((!projectionMode()||reveal)?"disabled":"")+'>'+
+    if(!reveal && projectionMode() && T.buzzOpen) cls += " clickable";
+    return '<button type="button" class="'+cls+'" data-opt="'+i+'" '+((!projectionMode()||reveal||!T.buzzOpen)?"disabled":"")+'>'+
       '<span class="key">選項'+keys[i]+'</span>'+esc(opt)+'</button>';
   }).join("");
   var source = q.kind === "author" ? "" :
@@ -786,8 +838,10 @@ function renderStage(){
   var banner = "";
   if(answering){
     banner = '<div class="winner-banner">「'+esc(T.winnerName)+'」搶到了！（'+(T.buzzElapsed/1000).toFixed(2)+' 秒）正在移動紅框填答，其他人已鎖定</div>';
+  }else if(!reveal && !T.buzzOpen){
+    banner = '<div class="winner-banner" style="background:var(--gold-soft);color:var(--gold)">先看題目，搶答鈴還沒開放。老師說「可以搶答」後，按下面「開放搶答」才開始計時</div>';
   }else if(!reveal && !projectionMode()){
-    banner = '<div class="winner-banner" style="background:var(--gold-soft);color:var(--gold)">搶答中：最快按搶答鈴的人才能作答</div>';
+    banner = '<div class="winner-banner" style="background:var(--gold-soft);color:var(--gold)">搶答開放中：最快按搶答鈴的人才能作答</div>';
   }
   var winnerAns = (T.winnerId && T.students[T.winnerId]) ? T.students[T.winnerId].answers[q.qid] : null;
   var revealLine = "";
@@ -817,10 +871,15 @@ function renderStage(){
           '<p class="buzz-order" id="buzz-order">'+esc(buzzOrderText())+'</p>'+
           '<div class="btn-row"><button class="btn" id="btn-reveal" type="button">公布答案</button>'+
           '<button class="btn ghost" id="btn-reopen" type="button">取消這位，重新開放搶答</button></div>'
-        : '<p class="answered-note">'+(projectionMode() ? "全班舉手搶答，老師點下答案" : "等最快的手按搶答鈴（"+onlineCount()+" 人在線）")+'</p>'+
-          '<div class="btn-row"><button class="btn" id="btn-reveal" type="button">公布答案</button>'+
-          '<button class="btn ghost" id="btn-end" type="button">結束遊戲</button></div>');
-  if(projectionMode() && !reveal){
+        : !T.buzzOpen
+          ? '<p class="answered-note">學生現在只能看題，按搶答鈴不會算。你口頭說「可以搶答」後，再按下面按鈕開放。</p>'+
+            '<div class="btn-row"><button class="btn red" id="btn-open-buzz" type="button" style="font-size:1.25rem;padding:16px 36px">開放搶答</button>'+
+            '<button class="btn ghost" id="btn-reveal" type="button">公布答案</button>'+
+            '<button class="btn ghost" id="btn-end" type="button">結束遊戲</button></div>'
+          : '<p class="answered-note">'+(projectionMode() ? "全班舉手搶答，老師點下答案" : "等最快的手按搶答鈴（"+onlineCount()+" 人在線）")+'</p>'+
+            '<div class="btn-row"><button class="btn" id="btn-reveal" type="button">公布答案</button>'+
+            '<button class="btn ghost" id="btn-end" type="button">結束遊戲</button></div>');
+  if(projectionMode() && !reveal && T.buzzOpen){
     Array.prototype.forEach.call(body.querySelectorAll("[data-opt]"), function(btn){
       btn.addEventListener("click", function(){ classAnswer(parseInt(btn.getAttribute("data-opt"),10)); });
     });
@@ -830,6 +889,7 @@ function renderStage(){
     $("btn-reveal").addEventListener("click", function(){ revealAnswer(); });
     $("btn-reopen").addEventListener("click", reopenBuzz);
   }else{
+    if(!T.buzzOpen) $("btn-open-buzz").addEventListener("click", openBuzz);
     $("btn-reveal").addEventListener("click", function(){ revealAnswer(); });
     $("btn-end").addEventListener("click", finishGame);
   }
@@ -838,7 +898,7 @@ function renderStage(){
 }
 
 function phaseTiming(){
-  if(T.phase === "question") return {total:T.durationMs, remain:T.durationMs-(Date.now()-T.qStartedAt), label:"搶答"};
+  if(T.phase === "question" && T.buzzOpen) return {total:T.durationMs, remain:T.durationMs-(Date.now()-T.qStartedAt), label:"搶答"};
   if(T.phase === "answering") return {total:T.answerDurationMs, remain:T.answerDurationMs-(Date.now()-T.answerStartedAt), label:"作答"};
   return null;
 }
@@ -846,7 +906,7 @@ function updateTimerUi(){
   var fill = $("timer-fill"), num = $("timer-num");
   if(!fill) return;
   var t = phaseTiming();
-  if(!t){ fill.style.width = T.phase==="reveal" ? "0%" : "100%"; if(num) num.textContent = T.phase==="reveal" ? "公布答案" : ""; return; }
+  if(!t){ fill.style.width = T.phase==="reveal" ? "0%" : "100%"; if(num) num.textContent = T.phase==="reveal" ? "公布答案" : (T.phase==="question" ? "等老師開放搶答" : ""); return; }
   var remain = Math.max(0, t.remain);
   fill.style.width = (remain/t.total*100)+"%";
   fill.className = "timer-fill" + (remain < 5000 ? " low" : "");
@@ -882,9 +942,19 @@ function nextQuestion(){
   if(T.qIndex >= T.queue.length){ finishGame(); return; }
   T.phase = "question"; T.scored = false; T.classPick = null;
   T.winnerId = null; T.winnerName = ""; T.buzzElapsed = 0; T.buzzOrder = []; T.liveMove = null;
+  T.buzzOpen = false;
+  T.durationMs = parseInt($("set-seconds").value,10)*1000;
+  T.qStartedAt = 0;
+  showTeacherPage("stage");
+  renderStage(); renderRoster(); renderTeacherBoard(); broadcast(); stopTimer();
+}
+function openBuzz(){
+  if(T.phase !== "question" || T.buzzOpen) return;
+  T.buzzOpen = true;
   T.durationMs = parseInt($("set-seconds").value,10)*1000;
   T.qStartedAt = Date.now();
-  renderStage(); renderRoster(); renderTeacherBoard(); broadcast(); startTimer();
+  soundBell();
+  renderStage(); broadcast(); startTimer();
 }
 
 function applyScores(){
@@ -913,10 +983,9 @@ function revealAnswer(){
 function reopenBuzz(){
   if(T.phase !== "answering") return;
   T.winnerId = null; T.winnerName = ""; T.buzzElapsed = 0; T.buzzOrder = []; T.liveMove = null;
-  T.phase = "question";
+  T.phase = "question"; T.buzzOpen = false; T.qStartedAt = 0;
   T.durationMs = parseInt($("set-seconds").value,10)*1000;
-  T.qStartedAt = Date.now();
-  renderStage(); renderRoster(); broadcast(); startTimer();
+  renderStage(); renderRoster(); broadcast(); stopTimer();
 }
 function finishGame(){
   if(T.phase === "question" || T.phase === "answering") applyScores();
@@ -925,7 +994,7 @@ function finishGame(){
   confetti();
 }
 function classAnswer(choice){
-  var q = currentQ(); if(!q || T.phase !== "question") return;
+  var q = currentQ(); if(!q || T.phase !== "question" || !T.buzzOpen) return;
   T.classPick = choice;
   if(choice === q.correctIndex){
     var remainRatio = Math.max(0, 1 - (Date.now()-T.qStartedAt)/T.durationMs);
@@ -948,13 +1017,13 @@ function stateFor(student){
     online:onlineCount(), board:leaderboard(),
     myScore:student ? student.score : 0,
     winnerId:T.winnerId, winnerName:T.winnerName, buzzElapsed:T.buzzElapsed,
-    liveMove:T.liveMove, answerDurationMs:T.answerDurationMs
+    liveMove:T.liveMove, answerDurationMs:T.answerDurationMs, buzzOpen:!!T.buzzOpen
   };
   if(q && (T.phase==="question" || T.phase==="answering" || T.phase==="reveal")){
     st.question = {
       qid:q.qid, index:T.qIndex, total:T.queue.length, kind:q.kind, kindLabel:q.kindLabel,
       prompt:q.prompt, poemTitle:q.poemTitle, author:q.kind==="author" ? "" : q.author,
-      options:q.options, durationMs:T.durationMs, answerDurationMs:T.answerDurationMs
+      options:q.options, durationMs:T.durationMs, answerDurationMs:T.answerDurationMs, buzzOpen:!!T.buzzOpen
     };
     if(T.phase === "reveal"){
       var wAns = (T.winnerId && T.students[T.winnerId]) ? T.students[T.winnerId].answers[q.qid] : null;
@@ -1032,6 +1101,7 @@ function handleStudentMsg(studentId, msg, conn){
   if(msg.type === "buzz"){
     var st = T.students[studentId]; var q = currentQ();
     if(!st || !q || msg.qid !== q.qid) return;
+    if(T.phase === "question" && !T.buzzOpen){ sendTo(st, stateFor(st)); return; }
     var elapsed = Date.now() - T.qStartedAt;
     if(T.phase === "question"){
       /* 老師電腦收到搶答的順序為準，最快的人取得作答權，其他人鎖定 */
@@ -1150,7 +1220,7 @@ function closeTeacher(){
   T = {code:null, peer:null, mqtt:null, peerReady:false, mqttReady:false, students:{},
        phase:"noroom", queue:[], qIndex:-1, durationMs:20000, qStartedAt:0, timerId:null,
        seq:0, classScore:0, classPick:null, scored:false, winnerId:null, winnerName:"",
-       buzzElapsed:0, buzzOrder:[], liveMove:null, answerStartedAt:0, answerDurationMs:20000};
+       buzzElapsed:0, buzzOrder:[], liveMove:null, answerStartedAt:0, answerDurationMs:20000, buzzOpen:false};
   $("room-before").classList.remove("hidden");
   $("room-after").classList.add("hidden");
   $("board-card").classList.add("hidden");
@@ -1162,7 +1232,7 @@ var S = {
   id:uid(), code:null, name:"", peer:null, conn:null, mqtt:null,
   joined:false, lastSeq:0, phase:"join", question:null, myPick:null,
   qReceivedAt:0, timerId:null, joinTimeout:null, board:[], myScore:0,
-  winnerId:null, winnerName:"", buzzElapsed:0, buzzed:false,
+  winnerId:null, winnerName:"", buzzElapsed:0, buzzed:false, buzzOpen:false,
   liveMove:null, myFrame:null, answerReceivedAt:0, answerDurationMs:20000, lastMoveSent:0
 };
 function studentStatus(text, cls){
@@ -1259,7 +1329,9 @@ function handleState(st){
     soundGood();
   }
   var prevPhase = S.phase;
+  var prevBuzzOpen = S.buzzOpen;
   S.phase = st.phase; S.board = st.board || []; S.myScore = st.myScore || 0;
+  S.buzzOpen = !!st.buzzOpen;
   S.winnerId = st.winnerId || null; S.winnerName = st.winnerName || "";
   S.buzzElapsed = st.buzzElapsed || 0;
   if(st.answerDurationMs) S.answerDurationMs = st.answerDurationMs;
@@ -1270,6 +1342,12 @@ function handleState(st){
     S.qReceivedAt = Date.now();
   }
   S.question = q;
+  if(S.phase === "question" && S.buzzOpen && !prevBuzzOpen){
+    /* 老師剛開放搶答：計時從現在開始，之前按的都不算 */
+    S.buzzed = false; S.qReceivedAt = Date.now();
+    soundBell();
+    if(navigator.vibrate) navigator.vibrate(90);
+  }
   if(S.phase === "answering" && prevPhase !== "answering"){
     S.answerReceivedAt = Date.now();
     S.liveMove = st.liveMove || null;
@@ -1290,7 +1368,11 @@ function studentTimer(){
     var fill = $("s-timer-fill"), num = $("s-timer-num");
     if(!fill || !S.question) return;
     var total, remain, label;
-    if(S.phase === "question"){
+    if(S.phase === "question" && !S.buzzOpen){
+      fill.style.width = "100%"; fill.className = "timer-fill";
+      if(num) num.textContent = "等老師開放搶答";
+      return;
+    }else if(S.phase === "question"){
       total = S.question.durationMs; label = "搶答";
       remain = Math.max(0, total - (Date.now()-S.qReceivedAt));
     }else if(S.phase === "answering"){
@@ -1312,7 +1394,7 @@ function renderStudent(st){
 
   if(S.phase === "lobby" || !S.question){
     body.innerHTML = '<div class="waiting"><div class="big serif">你進房間了，'+esc(S.name)+'！</div>'+
-      '<p class="hint">等老師出題，題目一出快按搶答鈴，最快的人才能作答<span class="dots"></span></p>'+
+      '<p class="hint">等老師出題。題目出來先看題，等老師說「可以搶答」、搶答鈴變紅色再快按<span class="dots"></span></p>'+
       '<p class="hint">目前房間裡有 '+(st.online||1)+' 位同學</p></div>';
     return;
   }
@@ -1351,13 +1433,15 @@ function renderStudent(st){
 
   if(S.phase === "question"){
     body.innerHTML = head +
-      '<button type="button" class="buzzer" id="s-buzzer" '+(S.buzzed?"disabled":"")+'>'+(S.buzzed?"已搶答":"搶答")+'</button>'+
+      '<button type="button" class="buzzer'+(S.buzzOpen && !S.buzzed ? " open" : "")+'" id="s-buzzer" '+((S.buzzed || !S.buzzOpen)?"disabled":"")+'>'+(S.buzzed?"已搶答":(S.buzzOpen?"搶答":"等老師"))+'</button>'+
       '<p class="answered-note" style="text-align:center">'+(S.buzzed
         ? "搶答送出了，等老師判定最快的人<span class=\"dots\"></span>"
-        : "看好題目，快按搶答鈴！只有最快的人能作答，其他人鎖定")+'</p>'+
+        : !S.buzzOpen
+          ? "先看題目想答案。等老師說「可以搶答」、鈴變紅色才能按，現在按不會算"
+          : "老師開放了，快按搶答鈴！只有最快的人能作答，其他人鎖定")+'</p>'+
       optionsHtml;
     var buzzer = $("s-buzzer");
-    if(buzzer && !S.buzzed){
+    if(buzzer && !S.buzzed && S.buzzOpen){
       buzzer.addEventListener("click", function(){
         S.buzzed = true;
         studentSend({type:"buzz", qid:q.qid});
@@ -1479,7 +1563,7 @@ function closeStudent(){
   S = {id:uid(), code:null, name:"", peer:null, conn:null, mqtt:null, joined:false,
        lastSeq:0, phase:"join", question:null, myPick:null, qReceivedAt:0,
        timerId:null, joinTimeout:null, board:[], myScore:0, winnerId:null, winnerName:"",
-       buzzElapsed:0, buzzed:false, liveMove:null, myFrame:null, answerReceivedAt:0,
+       buzzElapsed:0, buzzed:false, buzzOpen:false, liveMove:null, myFrame:null, answerReceivedAt:0,
        answerDurationMs:20000, lastMoveSent:0};
   $("join-card").classList.remove("hidden");
   $("student-game").classList.add("hidden");
@@ -1498,6 +1582,24 @@ $("btn-role-teacher").addEventListener("click", function(){ show("teacher"); ren
 $("btn-role-student").addEventListener("click", function(){ show("student"); setTimeout(function(){ $("join-code").focus(); }, 60); });
 $("teacher-back").addEventListener("click", function(){ closeTeacher(); show("home"); });
 $("student-back").addEventListener("click", function(){ closeStudent(); show("home"); });
+function showTeacherPage(page){
+  $("teacher-page-stage").classList.toggle("hidden", page !== "stage");
+  $("teacher-page-setup").classList.toggle("hidden", page !== "setup");
+  $("tab-stage").classList.toggle("active", page === "stage");
+  $("tab-setup").classList.toggle("active", page === "setup");
+}
+$("tab-stage").addEventListener("click", function(){ showTeacherPage("stage"); });
+$("tab-setup").addEventListener("click", function(){ showTeacherPage("setup"); });
+function syncCountLabel(){
+  $("set-count-label").textContent = $("set-count").value + " 題";
+  try{ localStorage.setItem("tangshi-quiz-count", $("set-count").value); }catch(e){}
+}
+try{
+  var savedCount = parseInt(localStorage.getItem("tangshi-quiz-count"),10);
+  if(savedCount >= 1 && savedCount <= 30) $("set-count").value = savedCount;
+}catch(e){}
+syncCountLabel();
+$("set-count").addEventListener("input", syncCountLabel);
 $("btn-create-room").addEventListener("click", createRoom);
 $("btn-join").addEventListener("click", joinRoom);
 $("join-code").addEventListener("input", function(){ this.value = this.value.toUpperCase().replace(/[^A-Z0-9]/g,""); });
@@ -1510,16 +1612,16 @@ $("btn-add-poem").addEventListener("click", function(){
   if(!title || !lines.length){ showMsg("poem-msg","請填詩名和詩文。","err"); return; }
   var poem = {id:uid(), title:title, author:author, lines:lines};
   if(clausesOf(poem).length < 2){ showMsg("poem-msg","詩文至少要有兩句（每句一行），才出得了題。","err"); return; }
-  poems.push(poem); renderPoems();
+  var r1 = addPoems([poem]);
   $("new-title").value = ""; $("new-author").value = ""; $("new-lines").value = "";
-  showMsg("poem-msg","已加入〈"+title+"〉，題庫現有 "+poems.length+" 首。","ok");
+  showMsg("poem-msg", r1.added ? "已加入〈"+title+"〉，題庫現有 "+poems.length+" 首（已自動存進瀏覽器）。" : "〈"+title+"〉題庫裡已經有了，重複的沒有再加入。題庫現有 "+poems.length+" 首。","ok");
 });
 $("btn-bulk-add").addEventListener("click", function(){
   var added = parseBulk($("bulk-text").value);
   if(!added.length){ showMsg("poem-msg","看不懂這段格式。請用：第一行〈詩名〉作者，接著每句一行，多首之間空一行。","err"); return; }
-  poems = poems.concat(added); renderPoems();
+  var r2 = addPoems(added);
   $("bulk-text").value = "";
-  showMsg("poem-msg","已加入 "+added.length+" 首，題庫現有 "+poems.length+" 首。","ok");
+  showMsg("poem-msg","已加入 "+r2.added+" 首"+(r2.skipped ? "，略過重複 "+r2.skipped+" 首" : "")+"，題庫現有 "+poems.length+" 首（已自動存進瀏覽器，可一直累加）。","ok");
 });
 $("bulk-file").addEventListener("change", function(){
   var file = this.files && this.files[0];
@@ -1528,8 +1630,8 @@ $("bulk-file").addEventListener("change", function(){
   reader.onload = function(){
     var added = parseBulk(String(reader.result||""));
     if(!added.length){ showMsg("poem-msg","檔案裡看不懂格式，請確認是〈詩名〉作者＋每句一行的文字檔。","err"); return; }
-    poems = poems.concat(added); renderPoems();
-    showMsg("poem-msg","已從檔案加入 "+added.length+" 首，題庫現有 "+poems.length+" 首。","ok");
+    var r3 = addPoems(added);
+    showMsg("poem-msg","已從檔案加入 "+r3.added+" 首"+(r3.skipped ? "，略過重複 "+r3.skipped+" 首" : "")+"，題庫現有 "+poems.length+" 首（已自動存進瀏覽器，可一直累加）。","ok");
   };
   reader.readAsText(file);
   this.value = "";
