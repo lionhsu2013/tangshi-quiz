@@ -203,6 +203,15 @@
   .buzzer:disabled{background:radial-gradient(circle at 35% 28%,#b9c4bc,#8b9a91 68%);box-shadow:0 10px 0 #5f6f65;opacity:.75}
   .frame-pad{touch-action:none}
   .frame-pad .opt{cursor:pointer}
+  button{touch-action:manipulation}
+  .confirm-bar{position:sticky;bottom:max(12px,env(safe-area-inset-bottom));z-index:6;margin-top:16px;
+    background:var(--card);border:1.5px solid var(--line);border-radius:16px;padding:10px;box-shadow:var(--shadow)}
+  .confirm-bar .big-btn{margin-top:0}
+  #student-stage .q-prompt{font-size:clamp(1.45rem,6vw,2.1rem);line-height:1.55}
+  .student-options .opt{min-height:64px;padding:14px 12px}
+  .resume-box{background:var(--gold-soft);border:1.5px solid var(--gold);border-radius:14px;padding:16px;margin-bottom:16px;line-height:1.7}
+  .resume-box p{margin:0 0 12px;font-weight:700}
+  .resume-box .btn-row{margin-top:0}
   @media (prefers-reduced-motion: reduce){ .live-pointer{transition:none} .buzzer{transition:none} }
 
   /* ---------- student ---------- */
@@ -418,6 +427,13 @@
       </div>
 
       <div class="card" id="join-card">
+        <div id="resume-box" class="resume-box hidden">
+          <p id="resume-text"></p>
+          <div class="btn-row">
+            <button class="btn red" id="btn-resume" type="button">回到房間</button>
+            <button class="btn ghost small" id="btn-resume-clear" type="button">不是我，清除紀錄</button>
+          </div>
+        </div>
         <h3>輸入房號加入</h3>
         <p class="hint">房號在老師的投影幕上。用暱稱或座號就好，不必填真實姓名。</p>
         <label for="join-code">房號</label>
@@ -1228,13 +1244,38 @@ function closeTeacher(){
 }
 
 /* ================= STUDENT ================= */
+var STUDENT_SESSION_KEY = "tangshi-quiz-student-session";
+function loadStudentSession(){
+  try{
+    var raw = localStorage.getItem(STUDENT_SESSION_KEY);
+    if(!raw) return null;
+    var sess = JSON.parse(raw);
+    if(!sess || !sess.id || !sess.code || !sess.name) return null;
+    if(Date.now() - (sess.savedAt||0) > 12*60*60*1000) return null;
+    return sess;
+  }catch(e){ return null; }
+}
+var savedSession = loadStudentSession();
 var S = {
-  id:uid(), code:null, name:"", peer:null, conn:null, mqtt:null,
+  id:(savedSession ? savedSession.id : uid()), code:null, name:"", peer:null, conn:null, mqtt:null,
   joined:false, lastSeq:0, phase:"join", question:null, myPick:null,
   qReceivedAt:0, timerId:null, joinTimeout:null, board:[], myScore:0,
   winnerId:null, winnerName:"", buzzElapsed:0, buzzed:false, buzzOpen:false,
-  liveMove:null, myFrame:null, answerReceivedAt:0, answerDurationMs:20000, lastMoveSent:0
+  liveMove:null, myFrame:null, answerReceivedAt:0, answerDurationMs:20000, lastMoveSent:0,
+  heartbeatId:null, lastStateAt:0
 };
+function saveStudentSession(){
+  try{ localStorage.setItem(STUDENT_SESSION_KEY, JSON.stringify({id:S.id, code:S.code, name:S.name, savedAt:Date.now()})); }catch(e){}
+}
+function refreshResumeBox(){
+  var sess = loadStudentSession();
+  var box = $("resume-box");
+  if(!sess || S.joined){ box.classList.add("hidden"); return; }
+  $("resume-text").textContent = "你剛才在房間 "+sess.code+"（"+sess.name+"）。不小心離開、登出或重新整理的話，按下面回到房間，分數會接回來。";
+  $("join-code").value = sess.code;
+  $("join-name").value = sess.name;
+  box.classList.remove("hidden");
+}
 function studentStatus(text, cls){
   var el = $("student-status"); el.textContent = text; el.className = "pill " + (cls||"");
 }
@@ -1249,6 +1290,14 @@ function joinRoom(){
   if(code.length !== 6){ showMsg("join-msg","房號是六碼，請看老師投影幕上的房號再輸入一次。","err"); return; }
   if(!name){ showMsg("join-msg","請先填暱稱或座號，老師才知道是誰答對。","err"); return; }
   S.code = code; S.name = name; S.joined = false; S.lastSeq = 0;
+  saveStudentSession();
+  if(S.heartbeatId) clearInterval(S.heartbeatId);
+  S.heartbeatId = setInterval(function(){
+    if(!S.joined) return;
+    /* 連線斷了就自動重新報到，老師那邊用同一個身分接回分數 */
+    if(Date.now() - S.lastStateAt > 35000) studentSend({type:"join", name:S.name});
+    else studentSend({type:"ping"});
+  }, 15000);
   $("btn-join").disabled = true;
   studentStatus("連線中…","warn");
   showMsg("join-msg","正在連進房間 "+code+" …","ok");
@@ -1318,6 +1367,7 @@ function handleState(st){
   if(!st || st.type !== "state") return;
   if(st.seq && st.seq <= S.lastSeq && S.joined) return;
   if(st.seq) S.lastSeq = st.seq;
+  S.lastStateAt = Date.now();
   if(!S.joined){
     S.joined = true;
     clearTimeout(S.joinTimeout);
@@ -1326,6 +1376,8 @@ function handleState(st){
     $("my-name-pill").textContent = S.name;
     $("student-room-pill").textContent = "房號 "+S.code;
     studentStatus("已加入房間","");
+    saveStudentSession();
+    refreshResumeBox();
     soundGood();
   }
   var prevPhase = S.phase;
@@ -1342,6 +1394,10 @@ function handleState(st){
     S.qReceivedAt = Date.now();
   }
   S.question = q;
+  if(S.phase === "answering" && S.winnerId === S.id && !S.myFrame && st.liveMove){
+    /* 不小心離開又回來、而且正好是作答者：把紅框接回離開前的位置 */
+    S.myFrame = st.liveMove;
+  }
   if(S.phase === "question" && S.buzzOpen && !prevBuzzOpen){
     /* 老師剛開放搶答：計時從現在開始，之前按的都不算 */
     S.buzzed = false; S.qReceivedAt = Date.now();
@@ -1461,8 +1517,8 @@ function renderStudent(st){
       optionsHtml +
       (sent
         ? '<p class="answered-note" style="text-align:center">答案送出了，等老師公布<span class="dots"></span></p>'
-        : '<p class="hint" style="text-align:center;margin-top:14px">用手指在選項上滑動或點選，把紅框移到答案上，老師的電腦看得到紅框移動。按「確定送出」才算完成；時間到以紅框位置為答案。</p>'+
-          '<button type="button" class="btn red big-btn" id="s-confirm" '+(S.myFrame?"":"disabled")+'>確定送出</button>');
+        : '<p class="hint" style="text-align:center;margin-top:14px">點一下選項就可以選（也可以拖曳紅框），老師的電腦看得到紅框移動。選好按下方「確定送出」；時間到以紅框位置為答案。</p>'+
+          '<div class="confirm-bar"><button type="button" class="btn red big-btn" id="s-confirm" '+(S.myFrame?"":"disabled")+'>確定送出</button></div>');
     if(!sent){
       var wrap = $("s-options");
       var setFrame = function(choice, rx, ry){
@@ -1557,18 +1613,21 @@ function renderStudent(st){
 
 function closeStudent(){
   if(S.timerId) clearInterval(S.timerId);
+  if(S.heartbeatId) clearInterval(S.heartbeatId);
   clearTimeout(S.joinTimeout);
   if(S.peer){ try{ S.peer.destroy(); }catch(e){} }
   if(S.mqtt) S.mqtt.close();
-  S = {id:uid(), code:null, name:"", peer:null, conn:null, mqtt:null, joined:false,
+  /* 保留同一個身分 id：不小心離開後回到房間，分數接得回來 */
+  S = {id:S.id, code:null, name:"", peer:null, conn:null, mqtt:null, joined:false,
        lastSeq:0, phase:"join", question:null, myPick:null, qReceivedAt:0,
        timerId:null, joinTimeout:null, board:[], myScore:0, winnerId:null, winnerName:"",
        buzzElapsed:0, buzzed:false, buzzOpen:false, liveMove:null, myFrame:null, answerReceivedAt:0,
-       answerDurationMs:20000, lastMoveSent:0};
+       answerDurationMs:20000, lastMoveSent:0, heartbeatId:null, lastStateAt:0};
   $("join-card").classList.remove("hidden");
   $("student-game").classList.add("hidden");
   $("btn-join").disabled = false;
   studentStatus("尚未加入","warn");
+  refreshResumeBox();
 }
 
 /* ---------------- navigation & wiring ---------------- */
@@ -1579,9 +1638,37 @@ function show(view){
   window.scrollTo(0,0);
 }
 $("btn-role-teacher").addEventListener("click", function(){ show("teacher"); renderPoems(); renderStage(); teacherStatus(); });
-$("btn-role-student").addEventListener("click", function(){ show("student"); setTimeout(function(){ $("join-code").focus(); }, 60); });
-$("teacher-back").addEventListener("click", function(){ closeTeacher(); show("home"); });
-$("student-back").addEventListener("click", function(){ closeStudent(); show("home"); });
+$("btn-role-student").addEventListener("click", function(){ show("student"); refreshResumeBox(); setTimeout(function(){ if($("resume-box").classList.contains("hidden")) $("join-code").focus(); }, 60); });
+$("teacher-back").addEventListener("click", function(){
+  if(T.code && T.phase !== "finished" && T.phase !== "noroom" &&
+     !window.confirm("確定要關閉房間回首頁嗎？\n學生會斷線，分數也會清掉。不小心按到的話按「取消」。")) return;
+  closeTeacher(); show("home");
+});
+$("student-back").addEventListener("click", function(){
+  if(S.joined &&
+     !window.confirm("確定要離開房間嗎？\n不小心按到的話按「取消」繼續作答。真的離開後，也可以按「回到房間」接回來，分數不會不見。")) return;
+  closeStudent(); show("home");
+});
+$("btn-resume").addEventListener("click", function(){
+  var sess = loadStudentSession();
+  if(!sess){ refreshResumeBox(); return; }
+  S.id = sess.id;
+  $("join-code").value = sess.code;
+  $("join-name").value = sess.name;
+  joinRoom();
+});
+$("btn-resume-clear").addEventListener("click", function(){
+  try{ localStorage.removeItem(STUDENT_SESSION_KEY); }catch(e){}
+  S.id = uid();
+  $("join-code").value = ""; $("join-name").value = "";
+  refreshResumeBox();
+});
+window.addEventListener("beforeunload", function(e){
+  var studentBusy = S.joined && (S.phase === "question" || S.phase === "answering");
+  var teacherBusy = T.code && (T.phase === "question" || T.phase === "answering");
+  if(studentBusy || teacherBusy){ e.preventDefault(); e.returnValue = ""; }
+});
+refreshResumeBox();
 function showTeacherPage(page){
   $("teacher-page-stage").classList.toggle("hidden", page !== "stage");
   $("teacher-page-setup").classList.toggle("hidden", page !== "setup");
