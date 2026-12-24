@@ -444,8 +444,24 @@ var DEFAULT_POEMS = [
   {title:"月夜", author:"劉方平", lines:["更深月色半人家","北斗闌干南斗斜","今夜偏知春氣暖","蟲聲新透綠窗紗"]},
   {title:"春怨", author:"劉方平", lines:["紗窗日落漸黃昏","金屋無人見淚痕","寂寞空庭春欲晚","梨花滿地不開門"]}
 ];
-var poems = JSON.parse(JSON.stringify(DEFAULT_POEMS));
-poems.forEach(function(p){ p.id = uid(); });
+var POEMS_STORAGE_KEY = "tangshi-quiz-poems-v1";
+function loadPoems(){
+  try{
+    var raw = localStorage.getItem(POEMS_STORAGE_KEY);
+    if(raw){
+      var saved = JSON.parse(raw);
+      if(Array.isArray(saved) && saved.length && saved.every(function(p){ return p && p.title && Array.isArray(p.lines) && p.lines.length; })){
+        return saved;
+      }
+    }
+  }catch(e){}
+  return JSON.parse(JSON.stringify(DEFAULT_POEMS));
+}
+function savePoems(){
+  try{ localStorage.setItem(POEMS_STORAGE_KEY, JSON.stringify(poems)); }catch(e){}
+}
+var poems = loadPoems();
+poems.forEach(function(p){ if(!p.id) p.id = uid(); });
 
 function clausesOf(poem){
   var out = [];
@@ -458,6 +474,7 @@ function clausesOf(poem){
   return out;
 }
 function renderPoems(){
+  savePoems();
   var box = $("poem-list");
   if(!poems.length){ box.innerHTML = '<p class="hint">題庫是空的，請新增至少一首詩。</p>'; return; }
   box.innerHTML = poems.map(function(p){
