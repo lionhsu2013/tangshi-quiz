@@ -152,7 +152,10 @@
   .q-kind{display:inline-block;background:var(--gold-soft);color:var(--gold);font-weight:900;border-radius:999px;padding:5px 16px;margin-top:16px}
   .q-prompt{font-family:"Noto Serif TC",serif;font-weight:700;font-size:clamp(1.65rem,4.6vw,2.7rem);line-height:1.75;margin:14px auto 6px;max-width:820px}
   .q-prompt .blank{color:var(--red);border-bottom:4px solid var(--red);padding:0 .18em;white-space:nowrap}
-  .q-source{color:var(--muted);font-family:"Noto Serif TC",serif;margin-bottom:8px}
+  .q-source{display:inline-block;color:var(--jade-ink);background:var(--gold-soft);
+    border:2px solid var(--gold);border-radius:999px;padding:8px 26px;margin:6px auto 14px;
+    font-family:"Noto Serif TC",serif;font-weight:900;font-size:clamp(1.45rem,4.2vw,2.2rem);line-height:1.4;letter-spacing:.04em}
+  #student-stage .q-source{font-size:clamp(1.35rem,6.5vw,1.9rem);padding:6px 20px}
   .options{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:20px}
   .opt{
     border:2px solid var(--line);background:var(--card2);border-radius:16px;padding:20px 12px;
@@ -862,7 +865,7 @@ function renderStage(){
       '<span class="key">選項'+keys[i]+'</span>'+esc(opt)+'</button>';
   }).join("");
   var source = q.kind === "author" ? "" :
-    '<div class="q-source">〈'+esc(q.poemTitle)+'〉'+esc(q.author)+'</div>';
+    '<div class="q-source">出自〈'+esc(q.poemTitle)+'〉'+esc(q.author)+'</div>';
   var banner = "";
   if(answering){
     banner = '<div class="winner-banner">「'+esc(T.winnerName)+'」搶到了！（'+(T.buzzElapsed/1000).toFixed(2)+' 秒）正在移動紅框填答，其他人已鎖定</div>';
@@ -1510,7 +1513,7 @@ function renderStudent(st){
     '<div class="timer-track"><div class="timer-fill" id="s-timer-fill"></div></div>'+
     '<div style="text-align:center"><span class="q-kind">'+esc(q.kindLabel)+'</span></div>'+
     '<div class="q-prompt" style="text-align:center">'+promptHtml(q)+'</div>'+
-    (q.kind==="author" ? "" : '<div class="q-source" style="text-align:center">〈'+esc(q.poemTitle)+'〉'+esc(q.author)+'</div>');
+    (q.kind==="author" ? "" : '<div style="text-align:center"><span class="q-source">出自〈'+esc(q.poemTitle)+'〉'+esc(q.author)+'</span></div>');
   var optionsHtml = '<div class="options-wrap'+(answering && iAmWinner ? " frame-pad" : "")+'" id="s-options">'+
     '<div class="student-options">'+opts+'</div><div class="live-pointer" id="s-live-pointer"></div></div>';
 
