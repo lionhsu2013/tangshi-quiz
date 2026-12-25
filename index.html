@@ -280,15 +280,15 @@
       <div class="vertical serif">新妝宜面下朱樓・深鎖春光一院愁</div>
       <span class="seal">搶答</span>
       <h1>唐詩<span class="accent">搶答</span>遊戲</h1>
-      <p class="lede">老師在電腦上上傳唐詩、開房出題，學生用手機或平板輸入房號加入。題目先送到學生手機看題，等老師說「可以搶答」並開放搶答鈴後，全班才搶按，只有最快的人能作答；他移動紅框填答時，老師的電腦上看得到紅框即時移動。</p>
+      <p class="lede">老師在電腦上上傳唐詩、建立房間出題，學生用手機或平板輸入房號加入。題目先送到學生手機看題，等老師說「可以搶答」並開放搶答鈴後，全班才搶按，只有最快的人能作答；他移動紅框填答時，老師的電腦上看得到紅框即時移動。</p>
     </div>
 
     <div class="role-grid">
       <button class="role-card" id="btn-role-teacher" type="button">
         <span class="who">老師 ・ 電腦</span>
-        <span class="big serif">開房出題</span>
+        <span class="big serif">建立房間出題</span>
         <p>上傳或貼上唐詩，系統自動出填空、作者與下一句題目；投影題目、搶答鈴判最快、即時看學生移動紅框填答、計分排行。</p>
-        <span class="go">我是老師，開始開房 →</span>
+        <span class="go">我是老師，建立房間 →</span>
       </button>
       <button class="role-card student" id="btn-role-student" type="button">
         <span class="who">學生 ・ 手機／平板</span>
@@ -299,7 +299,7 @@
     </div>
 
     <div class="steps">
-      <div class="step"><b><span class="n">一</span>老師開房</b><p>選好唐詩、按下建立房間，投影幕上會出現六碼房號。</p></div>
+      <div class="step"><b><span class="n">一</span>老師建立房間</b><p>選好唐詩、按下建立房間，投影幕上會出現六碼房號。</p></div>
       <div class="step"><b><span class="n">二</span>學生加入</b><p>學生打開同一個連結，輸入房號與暱稱，名字就會出現在老師的畫面上。</p></div>
       <div class="step"><b><span class="n">三</span>老師開放才搶</b><p>題目先出、搶答鈴先鎖住；老師說「可以搶答」並按下開放後才開始計時，最快按鈴的人才能作答，其他人鎖定。</p></div>
     </div>
@@ -312,7 +312,7 @@
     <div class="topbar">
       <button class="back-btn" id="teacher-back" type="button">← 回首頁</button>
       <h2>老師出題台</h2>
-      <span class="pill warn" id="teacher-status">尚未開房</span>
+      <span class="pill warn" id="teacher-status">尚未建立房間</span>
     </div>
 
     <div class="teacher-tabs">
@@ -759,7 +759,7 @@ function currentQ(){ return T.queue[T.qIndex] || null; }
 
 function teacherStatus(){
   var el = $("teacher-status");
-  if(!T.code){ el.textContent = "尚未開房"; el.className = "pill warn"; return; }
+  if(!T.code){ el.textContent = "尚未建立房間"; el.className = "pill warn"; return; }
   if(T.peerReady || T.mqttReady){
     el.textContent = "房間開放中 ・ "+onlineCount()+" 位學生在線";
     el.className = "pill";
@@ -813,7 +813,7 @@ function renderStage(){
   var q = currentQ();
   if(T.phase === "noroom"){
     body.innerHTML = '<div class="waiting"><div class="big serif">先建立房間，<br>再開始搶答</div>'+
-      '<p class="hint">也可以不開房，直接用「投影搶答」在這台電腦上玩。</p>'+
+      '<p class="hint">也可以不建立房間，直接用「投影搶答」在這台電腦上玩。</p>'+
       '<div class="btn-row"><button class="btn ghost" id="btn-projection-only" type="button">直接投影搶答</button></div></div>';
     $("btn-projection-only").addEventListener("click", function(){
       $("set-projection").value = "projection";
